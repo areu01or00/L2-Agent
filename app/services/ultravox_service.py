@@ -20,7 +20,7 @@ class UltravoxService:
     async def create_call(
         self,
         system_prompt: str,
-        voice: str = "Mark",
+        voice: str = "Chinmay-English-Indian",
         model: str = "fixie-ai/ultravox",
         first_speaker: str = "FIRST_SPEAKER_AGENT",
         medium: str = "twilio",
@@ -130,6 +130,18 @@ class UltravoxService:
             elif "AGENT" in role:
                 lines.append(f"Agent: {text}")
         return "\n".join(lines)
+
+    async def list_voices(self) -> list:
+        """List available voices from Ultravox."""
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(
+                f"{self.BASE_URL}/voices",
+                headers=self.headers,
+            )
+            if response.status_code == 200:
+                data = response.json()
+                return data.get("results", [])
+            return []
 
     def build_recruitment_prompt(
         self,

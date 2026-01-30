@@ -6,6 +6,9 @@ class Settings(BaseSettings):
     # Ultravox
     ultravox_api_key: str = ""
 
+    # OpenRouter (for planner)
+    openrouter_api_key: str = ""
+
     # Twilio
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""

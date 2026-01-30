@@ -1,0 +1,36 @@
+# Example Investigation Brief
+
+target:
+  name: "Rahul Sharma"
+  phone: "+918147813412"
+  current_role: "Regional Sales Manager"
+  company: "XYZ Technologies Pvt Ltd"
+  ctc: "18 LPA"  # Current CTC if known, or estimate
+  linkedin: "linkedin.com/in/rahulsharma"  # optional
+  tenure: "3 years"  # optional
+
+# What we already know (helps planner craft better questions)
+known_info:
+  - "Company claims 100cr annual revenue"
+  - "Team size reportedly 25 people"
+  - "Operates in North India region"
+
+# What we want to find out
+objectives:
+  - "Actual sales numbers / targets"
+  - "Team size and structure"
+  - "Key clients they work with"
+  - "Growth trend - is business growing or shrinking"
+  - "Any recent layoffs or hiring"
+
+# Pretext configuration
+pretext:
+  hiring_company: "Infosys BPM"  # Impressive but believable
+  offered_role: "Senior Regional Sales Manager"
+  offered_ctc: "25-28 LPA"  # 30-50% hike
+
+# Optional: specific angles to explore
+angles:
+  - "His personal contribution to regional numbers"
+  - "How targets are distributed in team"
+  - "Biggest client wins"

@@ -10,6 +10,7 @@ from app.models.candidate import Candidate, CandidateStatus
 from app.models.call_session import CallSession, CallStatus, ProfileResponse
 from app.services.twilio_service import twilio_service
 from app.services.ultravox_service import ultravox_service
+from app.services.planner_service import planner_service
 from app.services.interview_engine import InterviewEngine
 
 router = APIRouter(prefix="/api", tags=["admin"])
@@ -42,6 +43,17 @@ class InitiateCallRequest(BaseModel):
     flow_name: str = "initial_screening"
     job_title: str = "the position"
     company_name: str = "our company"
+
+
+class InitiateWithDirectiveRequest(BaseModel):
+    candidate_id: int
+    directive: str
+    voice: str = "Chinmay-English-Indian"
+
+
+class GenerateDirectiveRequest(BaseModel):
+    brief_path: str
+    model: str = "moonshotai/kimi-k2-0905"
 
 
 class CallSessionResponse(BaseModel):
@@ -313,6 +325,95 @@ async def list_flows():
     return flows
 
 
+# Planner endpoints
+@router.post("/planner/generate")
+async def generate_directive(data: GenerateDirectiveRequest):
+    """Generate a directive from a brief file using the planner."""
+    directive = await planner_service.generate_directive_from_file(
+        data.brief_path,
+        data.model,
+    )
+    if not directive:
+        raise HTTPException(status_code=500, detail="Failed to generate directive")
+    return {"directive": directive}
+
+
+@router.post("/calls/initiate-with-directive", response_model=CallSessionResponse)
+async def initiate_call_with_directive(
+    data: InitiateWithDirectiveRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Initiate a call with a custom directive (from planner).
+    """
+    # Get candidate
+    result = await db.execute(
+        select(Candidate).where(Candidate.id == data.candidate_id)
+    )
+    candidate = result.scalar_one_or_none()
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+
+    # Append voice behavior rules directly to directive
+    voice_rules = """
+
+---
+VOICE BEHAVIOR (IMPORTANT):
+- Keep acknowledgments minimal - no "Oh", "Ah", "Wow", "Right right", "Okay okay"
+- Don't double words ("great great", "no no")
+- Don't over-react to answers - just note and move on
+- Keep responses concise
+"""
+    full_directive = data.directive + voice_rules
+
+    # Create Ultravox call with custom directive
+    ultravox_response = await ultravox_service.create_call(
+        system_prompt=full_directive,
+        voice=data.voice,
+        first_speaker="FIRST_SPEAKER_AGENT",
+    )
+
+    if not ultravox_response:
+        raise HTTPException(status_code=500, detail="Failed to create Ultravox call")
+
+    join_url = ultravox_response.get("joinUrl")
+    ultravox_call_id = ultravox_response.get("callId")
+
+    if not join_url:
+        raise HTTPException(status_code=500, detail="No joinUrl returned from Ultravox")
+
+    # Create call session
+    session = CallSession(
+        candidate_id=candidate.id,
+        flow_name="custom_directive",
+        status=CallStatus.INITIATED.value,
+        ultravox_call_id=ultravox_call_id,
+    )
+    db.add(session)
+    await db.commit()
+    await db.refresh(session)
+
+    # Initiate Twilio call
+    call_sid = twilio_service.initiate_call_with_ultravox(
+        to_number=candidate.phone,
+        join_url=join_url,
+        session_id=session.id,
+    )
+
+    if not call_sid:
+        session.status = CallStatus.FAILED.value
+        await db.commit()
+        raise HTTPException(status_code=500, detail="Failed to initiate Twilio call")
+
+    session.twilio_call_sid = call_sid
+    session.started_at = datetime.utcnow()
+    candidate.status = CandidateStatus.CONTACTED.value
+    await db.commit()
+    await db.refresh(session)
+
+    return session
+
+
 # Transcript endpoint
 @router.get("/sessions/{session_id}/transcript")
 async def get_transcript(
@@ -346,7 +447,14 @@ async def get_transcript(
     }
 
 
-# Test endpoint
+# Utility endpoints
+@router.get("/voices")
+async def list_voices():
+    """List available Ultravox voices."""
+    voices = await ultravox_service.list_voices()
+    return {"voices": voices}
+
+
 @router.post("/test/ultravox")
 async def test_ultravox():
     """Test Ultravox API connection."""
