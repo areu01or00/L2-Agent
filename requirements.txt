@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+twilio
+httpx
+sqlalchemy[asyncio]
+aiosqlite
+pyyaml
+python-dotenv
+pydantic
+pydantic-settings
+websockets

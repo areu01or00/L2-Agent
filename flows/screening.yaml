@@ -1,0 +1,37 @@
+name: "initial_screening"
+greeting: "Hello, this is an AI recruitment assistant calling about your job application. Do you have a few minutes to answer some questions?"
+
+questions:
+  - key: "experience"
+    prompt: "Can you tell me about your relevant work experience?"
+    extract:
+      - "years_experience"
+      - "skills"
+      - "previous_roles"
+    follow_up: "That's great. Could you elaborate on any specific projects you worked on?"
+
+  - key: "availability"
+    prompt: "When would you be available to start a new position?"
+    extract:
+      - "start_date"
+      - "notice_period"
+
+  - key: "salary"
+    prompt: "What are your salary expectations for this role?"
+    extract:
+      - "salary_min"
+      - "salary_max"
+      - "currency"
+
+  - key: "motivation"
+    prompt: "What interests you about this opportunity?"
+    extract:
+      - "motivation_factors"
+      - "career_goals"
+
+closing: "Thank you for your time. We'll review your responses and be in touch with next steps within the next few business days. Have a great day!"
+
+settings:
+  max_retries: 2
+  silence_timeout_seconds: 10
+  max_call_duration_minutes: 15
